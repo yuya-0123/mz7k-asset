@@ -1208,8 +1208,8 @@ function openBulkPrincipalModal(acc) {
 }
 
 // ---------- 新NISAの残り枠 ----------
-// 年間: つみたて120万・成長240万。生涯: つみたて600万・成長1200万(合計1800万)。売却での枠の復活は考えない
-const NISA_LIMITS = { tsumitateYear: 1200000, growthYear: 2400000, lifetime: 18000000, growthLifetime: 12000000, tsumitateLifetime: 6000000 };
+// 年間: つみたて120万・成長240万。生涯: 合計1800万(うち成長は1200万まで)。売却での枠の復活は考えない
+const NISA_LIMITS = { tsumitateYear: 1200000, growthYear: 2400000, lifetime: 18000000, growthLifetime: 12000000 };
 const NISA_START_YEAR = 2024;
 function nisaAutoSettings() {
   return Object.assign({ enabled: false, accountId: '', monthly: 100000, fromYear: new Date().getFullYear() }, STATE.settings.nisaAuto || {});
@@ -1260,16 +1260,28 @@ function nisaSummary(year) {
     tsuYearLeft: Math.max(0, NISA_LIMITS.tsumitateYear - (cur.tsumitate || 0)),
     groYearLeft: Math.max(0, NISA_LIMITS.growthYear - (cur.growth || 0)),
     lifeUsed: tsuTotal + groTotal, lifeLeft,
-    tsuLifeUsed: tsuTotal, tsuLifeLeft: Math.max(0, NISA_LIMITS.tsumitateLifetime - tsuTotal),
+    tsuLifeUsed: tsuTotal,
     groLifeUsed: groTotal, groLifeLeft: Math.min(lifeLeft, Math.max(0, NISA_LIMITS.growthLifetime - groTotal)),
   };
 }
-function nisaBar(label, used, limit, left, foot) {
+function nisaBar(label, used, limit, left, foot, kind) {
   const pct = Math.min(100, (used / limit) * 100);
   return `<div class="nisa-row">
     <div class="nisa-row-head"><span>${label}</span><span>残り <b>${yen(left)}</b></span></div>
-    <div class="nisa-bar"><div style="width:${pct}%"></div></div>
+    <div class="nisa-bar"><div class="${kind === 'growth' ? 'nisa-seg-growth' : ''}" style="width:${pct}%"></div></div>
     <div class="nisa-row-foot">${foot || `${yenShort(used)} / ${Charts.formatYenShort(limit)} 使用`}</div>
+  </div>`;
+}
+// 生涯投資枠(1800万): つみたてと成長を2色で積み上げ(SBIと同じ見せ方)
+function nisaLifetimeBar(s) {
+  const limit = NISA_LIMITS.lifetime;
+  const tsuPct = Math.min(100, (s.tsuLifeUsed / limit) * 100);
+  const groPct = Math.min(100 - tsuPct, (s.groLifeUsed / limit) * 100);
+  return `<div class="nisa-row">
+    <div class="nisa-row-head"><span>生涯投資枠</span><span>残り <b>${yen(s.lifeLeft)}</b></span></div>
+    <div class="nisa-bar nisa-bar-stack"><div style="width:${tsuPct}%"></div><div class="nisa-seg-growth" style="width:${groPct}%"></div></div>
+    <div class="nisa-row-foot">${yenShort(s.lifeUsed)} / ${Charts.formatYenShort(limit)} 使用</div>
+    <div class="nisa-legend"><span><i class="nisa-dot"></i>つみたて ${yenShort(s.tsuLifeUsed)}</span><span><i class="nisa-dot nisa-seg-growth"></i>成長 ${yenShort(s.groLifeUsed)}</span></div>
   </div>`;
 }
 // 履歴タブの「NISA残り枠」: 今年の残り枠と生涯の残り枠
@@ -1285,9 +1297,9 @@ function renderHistoryNisa() {
       ${nisaBar('成長投資枠', s.groYearUsed, NISA_LIMITS.growthYear, s.groYearLeft)}
     </div>
     <div class="card">
-      <h3>生涯投資枠</h3>
-      ${nisaBar('つみたて投資枠', s.tsuLifeUsed, NISA_LIMITS.tsumitateLifetime, s.tsuLifeLeft)}
-      ${nisaBar('成長投資枠', s.groLifeUsed, NISA_LIMITS.growthLifetime, s.groLifeLeft)}
+      <h3>生涯の残り枠</h3>
+      ${nisaLifetimeBar(s)}
+      ${nisaBar('うち成長投資枠', s.groLifeUsed, NISA_LIMITS.growthLifetime, s.groLifeLeft, null, 'growth')}
     </div>
     <div class="nisa-note" style="text-align:center;">利用額の入力・自動計算の設定は 設定 →「NISAの利用額」から</div>`;
 }
@@ -1596,7 +1608,7 @@ document.getElementById('import-file-input').addEventListener('change', async (e
 
 // ---------- バージョン確認 ----------
 // 更新のたびに APP_VERSION と version.json の version を同じ値に上げる。
-const APP_VERSION = '1.14.1';
+const APP_VERSION = '1.15.0';
 document.getElementById('lock-version').textContent = `v${APP_VERSION}`;
 async function fetchLatestVersion() {
   const res = await fetch(`version.json?t=${Date.now()}`, { cache: 'no-store' });
