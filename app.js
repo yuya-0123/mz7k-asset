@@ -1294,7 +1294,7 @@ function renderHistoryNisa() {
     <div class="card">
       <h3>${y}年の残り枠${isNisaAutoYear(y, auto) ? '<span class="nisa-auto-tag">元本から自動</span>' : ''}</h3>
       ${nisaBar('つみたて投資枠', s.tsuYearUsed, NISA_LIMITS.tsumitateYear, s.tsuYearLeft)}
-      ${nisaBar('成長投資枠', s.groYearUsed, NISA_LIMITS.growthYear, s.groYearLeft)}
+      ${nisaBar('成長投資枠', s.groYearUsed, NISA_LIMITS.growthYear, s.groYearLeft, null, 'growth')}
     </div>
     <div class="card">
       <h3>生涯の残り枠</h3>
@@ -1608,7 +1608,7 @@ document.getElementById('import-file-input').addEventListener('change', async (e
 
 // ---------- バージョン確認 ----------
 // 更新のたびに APP_VERSION と version.json の version を同じ値に上げる。
-const APP_VERSION = '1.15.0';
+const APP_VERSION = '1.15.1';
 document.getElementById('lock-version').textContent = `v${APP_VERSION}`;
 async function fetchLatestVersion() {
   const res = await fetch(`version.json?t=${Date.now()}`, { cache: 'no-store' });
